@@ -1,0 +1,78 @@
+{% load static %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a20">
+  <title>矿安哨兵 · 安全帽检测</title>
+  <link rel="stylesheet" href="{% static 'detector/style.css' %}">
+  <script src="{% static 'detector/app.js' %}" defer></script>
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar" aria-label="主导航">
+      <a class="brand" href="/" aria-label="矿安哨兵首页">
+        <span class="brand-mark">M</span><span><b>矿安哨兵</b><small>安全生产视觉平台</small></span>
+      </a>
+      <div class="nav-label">工作台</div>
+      <a class="nav-item active" href="#overview"><span class="nav-icon">◫</span>检测总览</a>
+      <a class="nav-item" href="#upload"><span class="nav-icon">＋</span>图片检测</a>
+      <a class="nav-item" href="#events"><span class="nav-icon">◷</span>告警记录</a>
+      <div class="sidebar-bottom"><span class="status-dot"></span><span><b>本地检测服务</b><small>图片分析工作台</small></span></div>
+    </aside>
+
+    <main class="main-content" id="overview">
+      <div class="topbar"><div class="breadcrumb">工作台 <span>/</span> 安全帽检测</div><div class="top-date"><span class="live-dot"></span> 图片检测模式</div></div>
+      <section class="welcome">
+        <div><div class="eyebrow">MINE SAFETY · PPE INSPECTION</div><h1>安全帽隐患检测</h1>
+          <p>上传矿区现场图片，辅助识别人员安全帽佩戴情况。</p></div>
+        <div class="welcome-icon" aria-hidden="true"><span>⌑</span><i></i></div>
+      </section>
+
+      <div class="section-heading"><div><h2>图片检测</h2><p>支持常见图片格式，单张图片不超过 10 MB</p></div><span class="step-pill"><i>01</i> 上传并分析</span></div>
+      <section class="upload-card" id="upload">
+        <form method="post" enctype="multipart/form-data" id="upload-form">
+          {% csrf_token %}
+          <label class="drop-zone" id="drop-zone" for="id_image">
+            <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span>
+            <strong id="file-title">拖放图片到这里，或 <em>点击选择</em></strong>
+            <small id="file-hint">支持 JPG、PNG、WebP 格式</small>
+            <span class="preview-wrap" id="preview-wrap" hidden><img id="image-preview" alt="待检测图片预览"></span>
+            {{ form.image }}
+          </label>
+          {% for error in form.image.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+          <div class="upload-actions"><span class="privacy-note"><span>▣</span> 图片仅用于本次检测</span><button type="submit" id="submit-button"><span>开始检测</span><span aria-hidden="true">↗</span></button></div>
+        </form>
+      </section>
+
+      {% if error %}<section class="message-card error-card" role="alert"><span class="message-symbol">!</span><div><b>检测暂未完成</b><p>{{ error }}</p></div></section>{% endif %}
+
+      {% if result %}
+      <section class="result-section" aria-live="polite">
+        <div class="section-heading result-heading"><div><h2>本次检测结果</h2><p>分析完成 · {{ event_time|date:"Y-m-d H:i:s" }}</p></div><span class="result-tag">YOLO 检测</span></div>
+        {% if result.alert_triggered %}<div class="alert-banner"><span class="alert-symbol">!</span><div><b>发现未规范佩戴安全帽目标</b><small>系统已记录本次隐患事件，请及时复核现场情况。</small></div><span class="alert-state">需要复核</span></div>
+        {% else %}<div class="safe-banner"><span class="safe-symbol">✓</span><div><b>本次未检测到未戴帽目标</b><small>检测结果仅供辅助参考，请结合现场情况复核。</small></div></div>{% endif %}
+        <div class="result-grid">
+          <div class="image-panel"><div class="panel-title"><b>检测标注图</b><span>识别框已叠加</span></div><img class="result-image" src="{{ result_url }}" alt="YOLO 安全帽检测结果标注图"></div>
+          <div class="stats-panel"><div class="panel-title"><b>目标统计</b><span>本张图片</span></div>
+            <div class="stat-row danger-stat"><span class="stat-icon">!</span><span class="stat-label">未戴帽头部</span><strong>{{ result.unsafe_count }}</strong><small>个</small></div>
+            <div class="stat-row safe-stat"><span class="stat-icon">✓</span><span class="stat-label">戴帽头部</span><strong>{{ result.safe_count }}</strong><small>个</small></div>
+            <div class="stat-row person-stat"><span class="stat-icon">♙</span><span class="stat-label">头部目标合计</span><strong>{{ result.head_count }}</strong><small>个</small></div>
+            <div class="review-note"><b>复核提示</b><p>遮挡、光照和拍摄角度可能影响识别结果。请勿仅凭模型输出作安全结论。</p></div>
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+      <section class="events-section" id="events">
+        <div class="section-heading"><div><h2>最近告警</h2><p>近期未戴帽检测事件</p></div><span class="count-label" id="event-count">加载中</span></div>
+        <div class="events-card"><div class="events-header"><span>事件时间</span><span>风险类型</span><span>未戴帽人数</span><span>状态</span></div>
+          <div id="events-list" class="events-list"><div class="empty-state">正在读取告警记录…</div></div>
+        </div>
+      </section>
+      <footer class="page-footer"><span>矿安哨兵 · 图片安全辅助检测</span><span>模型检测头部区域，不是全身人物检测；结果需现场复核</span></footer>
+    </main>
+  </div>
+</body>
+</html>

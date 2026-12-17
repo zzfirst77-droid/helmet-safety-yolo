@@ -1,0 +1,5 @@
+"""WSGI 服务入口。"""
+import os
+from django.core.wsgi import get_wsgi_application
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "helmet_safety.settings")
+application = get_wsgi_application()

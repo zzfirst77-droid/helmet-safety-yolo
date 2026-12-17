@@ -1,0 +1,11 @@
+# 将 images/labels 按 train、val、test 分目录准备，并使用 YOLO 检测标注格式。
+path: ./dataset
+train: images/train
+val: images/val
+test: images/test
+
+# 标签编号顺序必须与训练数据标注中的 class_id 一致。
+names:
+  0: person
+  1: helmet
+  2: no_helmet
